@@ -235,6 +235,33 @@ check("two hot frames stamp a luma crossing", function () {
   assert.strictEqual(payload.mark, "FINISH");
 });
 
+check("isolated bright frames do not combine into a crossing", function () {
+  var ctx = loadApp();
+  var app = ctx.SplitApp;
+  app.state.phase = "running";
+  app.state.running = true;
+  app.state.cal = Float32Array.from([10]);
+  app.state.threshold = 18;
+  app.state.lastDetectAt = -1e9;
+  app.state.elapsed = 12;
+  ctx.SplitLine.placed = true;
+
+  var brightness = 40;
+  ctx.SplitLine.sample = function () {
+    ctx.SplitLine.profile = Float32Array.from([brightness]);
+    return brightness;
+  };
+  app.onDetectFrame(1000);
+  brightness = 10;
+  app.onDetectFrame(1016);
+  brightness = 40;
+  app.onDetectFrame(1032);
+  assert.strictEqual(app.state.crossings.length, 0);
+
+  app.onDetectFrame(1048);
+  assert.strictEqual(app.state.crossings.length, 1);
+});
+
 check("one occupancy is one stamp even after debounce", function () {
   var ctx = loadApp();
   var app = ctx.SplitApp;
